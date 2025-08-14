@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-earth-50 text-warm-gray-800;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-refinance-blue hover:bg-blue-500 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200 shadow-sm;
+  }
+  
+  .btn-secondary {
+    @apply bg-earth-200 hover:bg-earth-300 text-warm-gray-700 font-medium py-2 px-4 rounded-lg transition-colors duration-200 shadow-sm;
+  }
+  
+  .card {
+    @apply bg-white rounded-xl shadow-sm border border-earth-200 p-6 hover:shadow-md transition-shadow duration-200;
+  }
+
+  .nav-link {
+    @apply text-warm-gray-600 hover:text-refinance-blue transition-colors duration-200;
+  }
+
+  .status-badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+}
