@@ -1,8 +1,7 @@
 import {
   StellarWalletsKit,
   WalletNetwork,
-  allowAllModules,
-  XBULL_ID
+  allowAllModules
 } from '@creit.tech/stellar-wallets-kit';
 
 // Singleton instance to ensure only one instance is created
@@ -14,13 +13,54 @@ let kitInstance = null;
  */
 export const getWalletKit = () => {
   if (!kitInstance) {
+    console.log('Creating new StellarWalletsKit instance...');
     kitInstance = new StellarWalletsKit({
       network: WalletNetwork.TESTNET,
-      selectedWalletId: XBULL_ID,
       modules: allowAllModules(),
     });
+    console.log('StellarWalletsKit instance created:', kitInstance);
+    console.log('Available methods:', Object.getOwnPropertyNames(Object.getPrototypeOf(kitInstance)));
   }
   return kitInstance;
+};
+
+/**
+ * Set the selected wallet
+ * @param {string} walletId - The wallet ID to set
+ */
+export const setSelectedWallet = (walletId) => {
+  const kit = getWalletKit();
+  try {
+    console.log('Setting selected wallet:', walletId);
+    kit.setWallet(walletId);
+    console.log('Wallet set successfully');
+  } catch (error) {
+    console.error('Error setting wallet:', error);
+    throw error;
+  }
+};
+
+/**
+ * Wait for wallet to be connected
+ * @param {number} maxWaitTime - Maximum time to wait in milliseconds
+ * @returns {Promise<boolean>} True if connected, false if timeout
+ */
+export const waitForConnection = async (maxWaitTime = 5000) => {
+  const kit = getWalletKit();
+  const startTime = Date.now();
+  
+  while (Date.now() - startTime < maxWaitTime) {
+    try {
+      // Try to get address to check if connected
+      await kit.getAddress();
+      return true;
+    } catch (error) {
+      // If we can't get address, wallet is not connected yet
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+  }
+  
+  return false;
 };
 
 /**
@@ -32,8 +72,21 @@ export const getWalletKit = () => {
  * @param {string} params.notAvailableText - Custom not available text
  */
 export const openWalletModal = async (params) => {
+  console.log('Opening wallet modal with params:', params);
   const kit = getWalletKit();
-  return await kit.openModal(params);
+  console.log('Kit instance for modal:', kit);
+  
+  // Log available wallets before opening modal
+  console.log('Available wallets before modal:', kit.modules);
+  
+  try {
+    const result = await kit.openModal(params);
+    console.log('Modal opened successfully:', result);
+    return result;
+  } catch (error) {
+    console.error('Error opening modal:', error);
+    throw error;
+  }
 };
 
 /**
@@ -42,8 +95,10 @@ export const openWalletModal = async (params) => {
  */
 export const getWalletAddress = async () => {
   const kit = getWalletKit();
+  console.log('Getting wallet address from kit:', kit);
   try {
     const { address } = await kit.getAddress();
+    console.log('Address obtained from kit:', address);
     return address;
   } catch (error) {
     console.error('Error getting wallet address:', error);
@@ -53,11 +108,20 @@ export const getWalletAddress = async () => {
 
 /**
  * Check if wallet is connected
- * @returns {boolean} True if wallet is connected
+ * @returns {Promise<boolean>} True if wallet is connected
  */
-export const isWalletConnected = () => {
+export const isWalletConnected = async () => {
   const kit = getWalletKit();
-  return kit.isConnected();
+  console.log('Checking if wallet is connected, kit:', kit);
+  try {
+    // Try to get address to check if connected
+    await kit.getAddress();
+    console.log('Wallet is connected (can get address)');
+    return true;
+  } catch (error) {
+    console.log('Wallet not connected (cannot get address):', error.message);
+    return false;
+  }
 };
 
 /**
@@ -65,5 +129,16 @@ export const isWalletConnected = () => {
  */
 export const disconnectWallet = () => {
   const kit = getWalletKit();
-  kit.disconnect();
+  console.log('Disconnecting wallet, kit:', kit);
+  try {
+    // Check if disconnect method exists
+    if (typeof kit.disconnect === 'function') {
+      kit.disconnect();
+      console.log('Wallet disconnected successfully');
+    } else {
+      console.log('Disconnect method not available, clearing state only');
+    }
+  } catch (error) {
+    console.error('Error disconnecting wallet:', error);
+  }
 };
